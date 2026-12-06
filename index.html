@@ -3375,18 +3375,20 @@ function subHtml(p,days){
   var st=p.subscription_status,n=O.tables.length,cap=[5,10,25,50,100,0][Math.min(Math.max(+p.table_slab||0,0),5)];
   var cur=n<=5?(p.plan_parcel===false?0:1):2;while(cur<6&&n>SLABS[cur][1])cur++;
   var trialEnd=new Date(p.trial_ends_at),trialStart=new Date(trialEnd.getTime()-FREE_DAYS*86400000),dt={day:'numeric',month:'long',year:'numeric'};
-  var free=st==='trial'&&Date.now()<trialStart;
+  var free=st==='trial'&&Date.now()<trialStart,open=free&&trialStart.getFullYear()>=2090;
   var h='<div class="cat">Your plan</div><div class="item"><b style="font-size:18px">';
-  if(free)h+='Free until '+trialStart.toLocaleDateString('en-IN',dt);
+  if(open)h+='Free for now';
+  else if(free)h+='Free until '+trialStart.toLocaleDateString('en-IN',dt);
   else if(st==='trial')h+='Free trial: '+days+' day'+(days===1?'':'s')+' left';
   else h+='Plan: '+esc(st);
   h+='</b>';
-  if(free)h+='<div class="sub" style="margin:4px 0 0">Everything in the app is free until '+trialStart.toLocaleDateString('en-IN',dt)+'. After that you get a '+FREE_DAYS+'-day free trial (until '+trialEnd.toLocaleDateString('en-IN',dt)+'), and then you choose a plan'+(cap?'. Up to '+cap+' tables now':'')+'.</div>';
+  if(open)h+='<div class="sub" style="margin:4px 0 0">Everything in the app is free for now'+(cap?', with up to '+cap+' tables':'')+'. If we start charging, we will tell you in advance.</div>';
+  else if(free)h+='<div class="sub" style="margin:4px 0 0">Everything in the app is free until '+trialStart.toLocaleDateString('en-IN',dt)+'. After that you get a '+FREE_DAYS+'-day free trial (until '+trialEnd.toLocaleDateString('en-IN',dt)+'), and then you choose a plan'+(cap?'. Up to '+cap+' tables now':'')+'.</div>';
   else if(st==='trial')h+='<div class="sub" style="margin:4px 0 0">Trial ends on '+trialEnd.toLocaleDateString('en-IN',dt)+'. Everything in the app works during the trial'+(cap?', with up to '+cap+' tables':'')+'.</div>';
   h+='<div class="sub" style="margin:8px 0 0">Your tables: <b>'+n+'</b>'+(n?'':' (parcel only)')+' · Plan for you: <b>'+SLABS[cur][0]+', '+rs(SLABS[cur][2]*100)+' a month, including all taxes</b></div>';
   h+='</div><div class="cat">Included in every plan</div><div class="item"><div style="line-height:1.7">Dine-in orders with table QR codes<br>Parcel orders, pickup and home delivery<br>Saved customer addresses and delivery details<br>Bills with your taxes and charges<br>New-order alerts<br>Daily, monthly and yearly summaries with printing</div><div class="sub" style="margin:8px 0 0">A Food Place with no tables (parcel only) needs the plan with parcel. The dine-in only plan has no Parcel orders and is for 1 to 5 tables.</div></div>';
   h+='<div class="cat">Plans and prices</div><div class="item" style="padding:6px 12px"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="text-align:right"><th style="text-align:left;padding:8px 0">Tables</th><th>Monthly</th><th>Yearly</th></tr></thead><tbody>'+SLABS.map(function(s,k){return '<tr style="text-align:right;border-top:1px solid var(--line)'+(k===cur?';font-weight:700':'')+'"><td style="text-align:left;padding:9px 0">'+s[0].replace(' tables','').replace(', dine-in only (no parcel)','<br><span class="sub" style="margin:0">dine-in only, no parcel</span>').replace(', with parcel','<br><span class="sub" style="margin:0">with parcel</span>')+(k===cur?' <span class="tag">Yours</span>':'')+'</td><td>'+rs(s[2]*100)+'</td><td>'+rs(s[2]*1000)+'</td></tr>'}).join('')+'</tbody></table><div class="sub" style="margin:6px 0 4px">Yearly price is 10 months for 12: you get 2 months free. All prices include all taxes.</div></div>';
-  h+='<div class="note">Paying for your plan through Google Play is being added. Until the free period ends nothing is charged.</div>';
+  h+='<div class="note">Paying for your plan through Google Play is being added. '+(open?'Nothing is charged now.':'Until the free period ends nothing is charged.')+'</div>';
   return h;
 }
 
@@ -3434,7 +3436,7 @@ function authView(){
   if(f.err)h+='<div class="err" role="alert">'+esc(f.err)+'</div>';
   h+='<button class="btn" style="width:100%;margin-top:16px"'+(S.busy?' disabled':'')+' onclick="'+(reg?'doRegister()':'doLogin()')+'">'+(S.busy?'Please wait…':reg?'Register':'Log in')+'</button>';
   if(back)h+='<button class="lnk" style="margin-top:10px" onclick="notMe()">Not '+esc(rm.n||'you')+'? Use another account</button>';
-  if(reg&&f.role==='o')h+='<div class="note" style="margin-top:12px">The app is free until 1 January 2027. After that you get a 15-day free trial, then you choose a plan.</div>';
+  if(reg&&f.role==='o')h+='<div class="note" style="margin-top:12px">The app is free for now. If we start charging, we will tell you in advance.</div>';
   if(!reg)h+='<button class="lnk" style="margin-top:12px" onclick="fgOpen()">Forgot password or PIN?</button>';
   h+='</div><div class="sub" style="text-align:center;margin:4px 0 20px">'+(reg?'By registering you agree to our ':'')+legalLinks()+'</div>';
   return h;
@@ -4092,7 +4094,7 @@ var LEGAL={
     "Food Place owners",
     [
      "You must have the right to run the Food Place you register and you are responsible for the accuracy of your menu, prices, other taxes, charges and bills. Bills made in the app are a convenience and do not replace your own legal and tax duties.",
-     "Subscription: free until 1 January 2027, then a free trial of 15 days, then a monthly or yearly plan based on your number of tables. There is a dine-in only plan (no parcel orders) for 1 to 5 tables; all other plans include dine-in, parcel, home delivery and reports. Prices and plans are shown in the app and may change with notice. Payments for plans will be collected through Google Play once available.",
+     "Subscription: the app is free for now. If we start charging, we will tell you in advance. After that notice there is a free trial of 15 days, then a monthly or yearly plan based on your number of tables. There is a dine-in only plan (no parcel orders) for 1 to 5 tables; all other plans include dine-in, parcel, home delivery and reports. Prices and plans are shown in the app and may change with notice. Payments for plans will be collected through Google Play once available.",
      "You must confirm UPI, card and cash payments honestly and give customers what they ordered."
     ]
    ],
@@ -4321,7 +4323,7 @@ var GUIDE={
         "Tap Register and choose Owner.",
         "Enter your name, Food Place name, mobile number, a password and a recovery code. Email is optional; if you add one, verify the 6-digit code we email you.",
         "You get a short Food Place code. Customers use it to find you.",
-        "The app is free until 1 January 2027. After that you get a 15-day free trial, then you choose a plan."
+        "The app is free for now. If we start charging, we will tell you in advance."
       ],
       "n": [
         "Forgot your password? Use Forgot password or PIN on the login page: By email, or With recovery code (mobile number plus your recovery code)."
@@ -4460,13 +4462,13 @@ var GUIDE={
       "t": "Subscription",
       "w": "Settings > Subscription shows your trial and plan.",
       "s": [
-        "See how long the app is free, when your 15-day trial ends and which plan fits your number of tables.",
+        "See that the app is free for now, and which plan would fit your number of tables when charging starts.",
         "Plans per month: 1 to 5 tables ₹700 (dine-in only, no parcel) or ₹1,000 (with parcel), 6 to 10 ₹2,000, 11 to 25 ₹4,000, 26 to 50 ₹6,000, 51 to 100 ₹8,000, more than 100 ₹10,000. All prices include all taxes.",
         "Yearly price is 10 times the monthly price, so you get 2 months free.",
         "Every plan includes dine-in, bills, alerts and summaries. All plans except the dine-in only plan also include parcel and home delivery."
       ],
       "n": [
-        "Payment through Google Play is being added. Nothing is charged until the free period ends."
+        "Payment through Google Play is being added. Nothing is charged now, and we will tell you in advance if that changes."
       ],
       "shot": "o_sub"
     },
